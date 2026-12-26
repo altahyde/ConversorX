@@ -35,6 +35,8 @@ No Windows, execute `build_exe.bat` na pasta do projeto. O arquivo sera criado e
 
 O executavel pode ser copiado para outro computador Windows sem instalar Python. A primeira geracao requer acesso a internet para instalar as dependencias.
 
+O build padrao nao possui assinatura digital, entao o Windows pode exibir um aviso do SmartScreen para o publicador ainda sem reputacao. Para distribuir o app publicamente com identidade verificada, assine o executavel com um certificado Authenticode emitido por uma autoridade confiavel e inclua um carimbo de data/hora. A assinatura nao garante reputacao instantanea; nunca compartilhe nem inclua a chave privada do certificado no repositorio ou no executavel.
+
 ## Testes
 
 ```powershell
