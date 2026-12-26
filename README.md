@@ -31,7 +31,7 @@ py -3 app.py
 
 ## Gerar o executavel
 
-No Windows, execute `build_exe.bat` na pasta do projeto. O arquivo sera criado em `dist\ConversorX.exe`. O script inclui os componentes de arrastar e soltar no executavel.
+No Windows, execute `build_exe.bat` na pasta do projeto. O arquivo sera criado em `dist\ConversorX.exe`. O script inclui os recursos de interface, arrastar e soltar e a identidade visual do ConversorX (logo e icone do aplicativo).
 
 O executavel pode ser copiado para outro computador Windows sem instalar Python. A primeira geracao requer acesso a internet para instalar as dependencias.
 

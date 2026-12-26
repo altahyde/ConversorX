@@ -1,10 +1,13 @@
 import queue
+import sys
 import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Iterable, Optional, Tuple
 
+from PIL import Image, ImageTk
+import ttkbootstrap as ttkb
 from tkinterdnd2 import DND_FILES, TkinterDnD
 
 from converter import SUPPORTED_FORMATS, SUPPORTED_INPUT_EXTENSIONS, convert_image
@@ -19,19 +22,37 @@ from video_converter import (
 )
 
 
+def resource_path(relative_path: str) -> Path:
+    base_path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return base_path / relative_path
+
+
 class ConversorXApp:
     def __init__(self, root: TkinterDnD.Tk) -> None:
         self.root = root
         self.root.title("ConversorX")
-        self.root.geometry("760x590")
-        self.root.minsize(560, 500)
+        self.root.geometry("980x700")
+        self.root.minsize(820, 620)
         self.root.resizable(True, True)
-        self.root.configure(bg="#f3f5f8")
+        self.root.configure(bg="#f5f7fb")
         self.files: list[Path] = []
         self.files_by_mode = {"image": [], "video": [], "audio": []}
         self.media_mode = "image"
         self.events: queue.Queue = queue.Queue()
         self._event_poll_id = None
+
+        logo_path = resource_path("assets/conversorx_logo.png")
+        with Image.open(logo_path) as logo:
+            self.brand_logo = ImageTk.PhotoImage(
+                logo.resize((180, 48), Image.Resampling.LANCZOS), master=self.root
+            )
+        icon_path = resource_path("assets/conversorx_mark.png")
+        with Image.open(icon_path) as icon:
+            self.window_icon = ImageTk.PhotoImage(
+                icon.resize((64, 64), Image.Resampling.LANCZOS), master=self.root
+            )
+        self.root.iconphoto(True, self.window_icon)
+        self.root.iconbitmap(str(resource_path("assets/conversorx.ico")))
 
         self._configure_style()
         self._build_interface()
@@ -39,80 +60,142 @@ class ConversorXApp:
         self.root.bind("<Destroy>", self._cancel_event_poll, add="+")
 
     def _configure_style(self) -> None:
-        style = ttk.Style(self.root)
-        style.theme_use("clam")
-        style.configure("TFrame", background="#f3f5f8")
-        style.configure("Card.TFrame", background="#ffffff")
-        style.configure("TLabel", background="#f3f5f8", foreground="#202939", font=("Segoe UI", 10))
-        style.configure("Card.TLabel", background="#ffffff", foreground="#667085")
-        style.configure("CardSection.TLabel", background="#ffffff", foreground="#344054",
-                        font=("Segoe UI", 10, "bold"))
-        style.configure("Title.TLabel", font=("Segoe UI", 19, "bold"), foreground="#182230")
-        style.configure("Subtitle.TLabel", foreground="#667085")
-        style.configure("Section.TLabel", font=("Segoe UI", 10, "bold"), foreground="#344054")
-        style.configure("TButton", font=("Segoe UI", 9), padding=(10, 6))
-        style.configure("Mode.TButton", font=("Segoe UI", 10), padding=(14, 8), background="#e9edf3")
-        style.configure("ModeSelected.TButton", font=("Segoe UI", 10, "bold"), padding=(14, 8),
-                        background="#ffffff", foreground="#175cd3")
-        style.map("ModeSelected.TButton", background=[("active", "#ffffff")])
-        style.configure("Accent.TButton", background="#175cd3", foreground="white",
-                        font=("Segoe UI", 10, "bold"), padding=(14, 8))
-        style.map("Accent.TButton", background=[("active", "#1849a9"), ("disabled", "#98aee0")])
-        style.configure("Treeview", rowheight=32, font=("Segoe UI", 9), background="white",
-                        fieldbackground="white", borderwidth=0)
-        style.configure("Treeview.Heading", font=("Segoe UI", 9, "bold"), background="#f2f4f7")
-        style.map("Treeview", background=[("selected", "#eff8ff")], foreground=[("selected", "#1849a9")])
-        style.configure("Horizontal.TProgressbar", troughcolor="#e4e7ec", background="#175cd3")
+        style = ttkb.Style(theme="flatly")
+        style.configure("TFrame", background="#f5f7fb")
+        style.configure("App.TFrame", background="#f5f7fb")
+        style.configure("Sidebar.TFrame", background="#18283f")
+        style.configure("SidebarCard.TFrame", background="#223650")
+        style.configure("Panel.TFrame", background="#ffffff")
+        style.configure("Drop.TFrame", background="#ffffff", borderwidth=1, relief="solid")
+        style.configure("TLabel", background="#f5f7fb", foreground="#182230", font=("Segoe UI", 10))
+        style.configure("Sidebar.TLabel", background="#18283f", foreground="#f2f4f7", font=("Segoe UI", 10))
+        style.configure("SidebarMuted.TLabel", background="#18283f", foreground="#98a8bd", font=("Segoe UI", 9))
+        style.configure("SidebarCard.TLabel", background="#223650", foreground="#e6edf5", font=("Segoe UI", 9))
+        style.configure("Eyebrow.TLabel", foreground="#667085", font=("Segoe UI", 8, "bold"))
+        style.configure("Title.TLabel", font=("Segoe UI", 23, "bold"), foreground="#182230")
+        style.configure("Subtitle.TLabel", foreground="#667085", font=("Segoe UI", 10))
+        style.configure("Section.TLabel", font=("Segoe UI", 11, "bold"), foreground="#344054")
+        style.configure("EmptyState.TLabel", background="#ffffff", foreground="#667085",
+                        font=("Segoe UI", 10), justify="center")
+        style.configure("PanelMuted.TLabel", background="#ffffff", foreground="#667085", font=("Segoe UI", 9))
+        style.configure("PanelTitle.TLabel", background="#ffffff", foreground="#182230",
+                        font=("Segoe UI", 11, "bold"))
+        style.configure("Count.TLabel", background="#eaf2ff", foreground="#175cd3",
+                        font=("Segoe UI", 9, "bold"), padding=(9, 4))
+        style.configure("Privacy.TLabel", background="#e9f7ef", foreground="#067647",
+                        font=("Segoe UI", 8, "bold"), padding=(10, 6))
+        style.configure("TButton", font=("Segoe UI", 9), padding=(11, 7))
+        style.configure("SidebarNav.TButton", background="#18283f", foreground="#c4d0df",
+                        anchor="w", font=("Segoe UI", 10), padding=(12, 10), borderwidth=0)
+        style.map("SidebarNav.TButton", background=[("active", "#223650")],
+                  foreground=[("active", "#ffffff")])
+        style.configure("SidebarActive.TButton", background="#2b4261", foreground="#ffffff",
+                        anchor="w", font=("Segoe UI", 10, "bold"), padding=(12, 10), borderwidth=0)
+        style.map("SidebarActive.TButton", background=[("active", "#334d70")])
+        style.configure("Primary.TButton", background="#1769aa", foreground="#ffffff",
+                        font=("Segoe UI", 10, "bold"), padding=(17, 10), borderwidth=0)
+        style.map("Primary.TButton", background=[("active", "#145a91"), ("disabled", "#9db9cf")])
+        style.configure("Secondary.TButton", background="#ffffff", foreground="#344054",
+                        padding=(10, 6))
+        style.configure("Treeview", rowheight=38, font=("Segoe UI", 9), background="#ffffff",
+                        fieldbackground="#ffffff", borderwidth=0, relief="flat")
+        style.configure("Treeview.Heading", font=("Segoe UI", 9, "bold"),
+                        background="#f2f4f7", foreground="#475467", padding=(10, 8))
+        style.map("Treeview", background=[("selected", "#eaf2ff")],
+                  foreground=[("selected", "#1849a9")])
+        style.configure("Horizontal.TProgressbar", troughcolor="#e4e7ec", background="#1769aa")
+        style.configure("TEntry", padding=(8, 8))
+        style.configure("TCombobox", padding=(6, 6))
 
     def _build_interface(self) -> None:
-        page = ttk.Frame(self.root, padding=12)
-        page.pack(fill="both", expand=True)
-        page.columnconfigure(0, weight=1)
-        page.rowconfigure(4, weight=1, minsize=64)
+        shell = ttk.Frame(self.root, style="App.TFrame")
+        shell.pack(fill="both", expand=True)
 
-        header = ttk.Frame(page)
-        header.grid(row=0, column=0, sticky="ew", pady=(0, 8))
-        ttk.Label(header, text="ConversorX", style="Title.TLabel").pack(side="left")
-        ttk.Label(header, text="ARQUIVOS PROCESSADOS NO SEU PC", style="Subtitle.TLabel").pack(
-            side="right", padx=(8, 0), pady=(8, 0)
-        )
+        sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=218, padding=(18, 22))
+        sidebar.pack(side="left", fill="y")
+        sidebar.pack_propagate(False)
+        brand = ttk.Frame(sidebar, style="Sidebar.TFrame")
+        brand.pack(fill="x", pady=(0, 26))
+        ttk.Label(brand, image=self.brand_logo, style="Sidebar.TLabel").pack(anchor="w")
+        ttk.Separator(sidebar).pack(fill="x", pady=(0, 22))
+        ttk.Label(sidebar, text="FERRAMENTAS", style="SidebarMuted.TLabel",
+                  font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=8, pady=(0, 8))
 
-        mode_bar = ttk.Frame(page, style="Card.TFrame", padding=4)
-        mode_bar.grid(row=1, column=0, sticky="w", pady=(0, 8))
         self.image_mode_button = ttk.Button(
-            mode_bar, text="Imagens", style="ModeSelected.TButton", command=lambda: self._set_mode("image")
+            sidebar, text="01   Imagens", style="SidebarActive.TButton",
+            command=lambda: self._set_mode("image"),
         )
-        self.image_mode_button.pack(side="left")
+        self.image_mode_button.pack(fill="x", pady=2)
         self.video_mode_button = ttk.Button(
-            mode_bar, text="Vídeos", style="Mode.TButton", command=lambda: self._set_mode("video")
+            sidebar, text="02   Vídeos", style="SidebarNav.TButton",
+            command=lambda: self._set_mode("video"),
         )
-        self.video_mode_button.pack(side="left", padx=(4, 0))
+        self.video_mode_button.pack(fill="x", pady=2)
         self.audio_mode_button = ttk.Button(
-            mode_bar, text="Extrair áudio", style="Mode.TButton", command=lambda: self._set_mode("audio")
+            sidebar, text="03   Extrair áudio", style="SidebarNav.TButton",
+            command=lambda: self._set_mode("audio"),
         )
-        self.audio_mode_button.pack(side="left", padx=(4, 0))
+        self.audio_mode_button.pack(fill="x", pady=2)
 
-        self.drop_frame = ttk.Frame(page, style="Card.TFrame", padding=(10, 8))
-        self.drop_frame.grid(row=2, column=0, sticky="ew", pady=(0, 8))
+        ttk.Frame(sidebar, style="Sidebar.TFrame").pack(fill="both", expand=True)
+        privacy_card = ttk.Frame(sidebar, style="SidebarCard.TFrame", padding=12)
+        privacy_card.pack(fill="x", pady=(20, 0))
+        ttk.Label(privacy_card, text="PRIVACIDADE", style="SidebarCard.TLabel",
+                  font=("Segoe UI", 8, "bold")).pack(anchor="w")
+        ttk.Label(
+            privacy_card,
+            text="Os arquivos permanecem no seu computador. Nada é enviado para a nuvem.",
+            style="SidebarCard.TLabel",
+            wraplength=166,
+            justify="left",
+        ).pack(anchor="w", pady=(6, 0))
+
+        page = ttk.Frame(shell, style="App.TFrame", padding=(28, 22, 28, 20))
+        page.pack(side="left", fill="both", expand=True)
+        page.columnconfigure(0, weight=1)
+        page.rowconfigure(3, weight=1, minsize=130)
+
+        header = ttk.Frame(page, style="App.TFrame")
+        header.grid(row=0, column=0, sticky="ew", pady=(0, 18))
+        header.columnconfigure(0, weight=1)
+        ttk.Label(header, text="WORKSPACE   /   CONVERSÃO LOCAL", style="Eyebrow.TLabel").grid(
+            row=0, column=0, sticky="w"
+        )
+        ttk.Label(header, text="O que vamos converter?", style="Title.TLabel").grid(
+            row=1, column=0, sticky="w", pady=(5, 2)
+        )
+        ttk.Label(
+            header,
+            text="Adicione seus arquivos, escolha um formato e salve o resultado.",
+            style="Subtitle.TLabel",
+        ).grid(row=2, column=0, sticky="w")
+        ttk.Label(header, text="●  LOCAL E PRIVADO", style="Privacy.TLabel").grid(
+            row=1, column=1, rowspan=2, sticky="e", padx=(16, 0)
+        )
+
+        self.drop_frame = ttk.Frame(page, style="Drop.TFrame", padding=(20, 17))
+        self.drop_frame.grid(row=1, column=0, sticky="ew", pady=(0, 17))
         self.drop_frame.columnconfigure(0, weight=1)
-        self.drop_label = ttk.Label(self.drop_frame, text="", style="CardSection.TLabel", anchor="center")
-        self.drop_label.grid(row=0, column=0, sticky="ew")
-        self.drop_hint = ttk.Label(self.drop_frame, text="", style="Card.TLabel", anchor="center")
-        self.drop_hint.grid(row=1, column=0, sticky="ew", pady=(2, 5))
-        self.add_button = ttk.Button(self.drop_frame, text="Escolher arquivos", command=self._add_files)
-        self.add_button.grid(row=2, column=0)
+        self.drop_label = ttk.Label(self.drop_frame, text="", style="PanelTitle.TLabel")
+        self.drop_label.grid(row=0, column=0, sticky="w")
+        self.drop_hint = ttk.Label(self.drop_frame, text="", style="PanelMuted.TLabel")
+        self.drop_hint.grid(row=1, column=0, sticky="w", pady=(4, 0))
+        self.add_button = ttk.Button(
+            self.drop_frame, text="Procurar arquivos", style="Secondary.TButton", command=self._add_files
+        )
+        self.add_button.grid(row=0, column=1, rowspan=2, sticky="e", padx=(14, 0))
         for widget in (self.root, self.drop_frame, self.drop_label, self.drop_hint, self.add_button):
             widget.drop_target_register(DND_FILES)
             widget.dnd_bind("<<Drop>>", self._handle_drop)
 
-        files_header = ttk.Frame(page)
-        files_header.grid(row=3, column=0, sticky="ew", pady=(0, 4))
-        ttk.Label(files_header, text="Fila de conversão", style="Section.TLabel").pack(side="left")
-        self.count_label = ttk.Label(files_header, text="Nenhum arquivo selecionado", style="Subtitle.TLabel")
+        files_header = ttk.Frame(page, style="App.TFrame")
+        files_header.grid(row=2, column=0, sticky="ew", pady=(0, 8))
+        ttk.Label(files_header, text="Arquivos adicionados", style="Section.TLabel").pack(side="left")
+        self.count_label = ttk.Label(files_header, text="0 arquivos", style="Count.TLabel")
         self.count_label.pack(side="right")
 
-        list_frame = ttk.Frame(page, style="Card.TFrame", padding=1)
-        list_frame.grid(row=4, column=0, sticky="nsew")
+        list_frame = ttk.Frame(page, style="Panel.TFrame", padding=1)
+        list_frame.grid(row=3, column=0, sticky="nsew")
         list_frame.rowconfigure(0, weight=1)
         list_frame.columnconfigure(0, weight=1)
         self.file_list = ttk.Treeview(
@@ -122,64 +205,76 @@ class ConversorXApp:
             selectmode="extended",
             height=5,
         )
-        self.file_list.heading("name", text="Nome do arquivo")
-        self.file_list.heading("format", text="Tipo")
-        self.file_list.heading("size", text="Tamanho")
-        self.file_list.column("name", width=380, minwidth=140, stretch=True, anchor="w")
-        self.file_list.column("format", width=72, minwidth=56, stretch=False, anchor="center")
-        self.file_list.column("size", width=100, minwidth=75, stretch=False, anchor="e")
+        self.file_list.heading("name", text="Nome do arquivo", anchor="w")
+        self.file_list.heading("format", text="Tipo", anchor="center")
+        self.file_list.heading("size", text="Tamanho", anchor="e")
+        self.file_list.column("name", width=420, minwidth=160, stretch=True, anchor="w")
+        self.file_list.column("format", width=85, minwidth=65, stretch=False, anchor="center")
+        self.file_list.column("size", width=105, minwidth=80, stretch=False, anchor="e")
         scrollbar = ttk.Scrollbar(list_frame, orient="vertical", command=self.file_list.yview)
         self.file_list.configure(yscrollcommand=scrollbar.set)
         self.file_list.grid(row=0, column=0, sticky="nsew")
         scrollbar.grid(row=0, column=1, sticky="ns")
+        self.empty_state = ttk.Label(
+            list_frame,
+            text="Sua fila está vazia\nAdicione arquivos acima para começar.",
+            style="EmptyState.TLabel",
+        )
+        self.empty_state.place(relx=0.5, rely=0.5, anchor="center")
         self.file_list.drop_target_register(DND_FILES)
         self.file_list.dnd_bind("<<Drop>>", self._handle_drop)
 
         file_buttons = ttk.Frame(page)
-        file_buttons.grid(row=5, column=0, sticky="ew", pady=(4, 6))
-        self.remove_button = ttk.Button(file_buttons, text="Remover da fila", command=self._remove_selected)
+        file_buttons.grid(row=4, column=0, sticky="ew", pady=(8, 14))
+        self.remove_button = ttk.Button(
+            file_buttons, text="Remover selecionado", style="Secondary.TButton", command=self._remove_selected
+        )
         self.remove_button.pack(side="left")
-        self.clear_button = ttk.Button(file_buttons, text="Limpar fila", command=self._clear_files)
+        self.clear_button = ttk.Button(
+            file_buttons, text="Limpar fila", style="Secondary.TButton", command=self._clear_files
+        )
         self.clear_button.pack(side="right")
 
-        settings = ttk.LabelFrame(page, text="  Formato e destino  ", padding=(10, 6))
-        settings.grid(row=6, column=0, sticky="ew")
+        settings = ttk.Frame(page, style="Panel.TFrame", padding=(16, 13))
+        settings.grid(row=5, column=0, sticky="ew")
         settings.columnconfigure(3, weight=1)
         self.format_var = tk.StringVar(value="PNG")
-        ttk.Label(settings, text="Formato de saída", style="Subtitle.TLabel").grid(
-            row=0, column=0, sticky="w"
+        ttk.Label(settings, text="FORMATO DE SAÍDA", style="Eyebrow.TLabel").grid(
+            row=0, column=0, sticky="w", pady=(0, 6)
         )
         self.format_picker = ttk.Combobox(
             settings,
             textvariable=self.format_var,
             values=list(SUPPORTED_FORMATS),
             state="readonly",
-            width=10,
+            width=12,
         )
-        self.format_picker.grid(row=0, column=1, sticky="w", padx=(6, 0))
-        ttk.Label(settings, text="Pasta de destino", style="Subtitle.TLabel").grid(
-            row=0, column=2, sticky="w", padx=(14, 0)
+        self.format_picker.grid(row=1, column=0, sticky="ew", padx=(0, 16))
+        ttk.Label(settings, text="PASTA DE DESTINO", style="Eyebrow.TLabel").grid(
+            row=0, column=1, sticky="w", pady=(0, 6)
         )
         self.output_var = tk.StringVar(value=str(Path.home() / "Desktop"))
         output_entry = ttk.Entry(settings, textvariable=self.output_var)
-        output_entry.grid(row=0, column=3, sticky="ew", padx=(6, 6))
-        self.browse_button = ttk.Button(settings, text="Procurar", command=self._choose_output)
-        self.browse_button.grid(row=0, column=4)
+        output_entry.grid(row=1, column=1, columnspan=3, sticky="ew", padx=(0, 8))
+        self.browse_button = ttk.Button(
+            settings, text="Escolher pasta", style="Secondary.TButton", command=self._choose_output
+        )
+        self.browse_button.grid(row=1, column=4, sticky="ew")
 
-        bottom = ttk.Frame(page)
-        bottom.grid(row=7, column=0, sticky="ew", pady=(8, 0))
+        bottom = ttk.Frame(page, style="Panel.TFrame", padding=(14, 12))
+        bottom.grid(row=6, column=0, sticky="ew", pady=(14, 0))
         bottom.columnconfigure(0, weight=1)
         self.progress = ttk.Progressbar(bottom, mode="determinate", maximum=100)
-        self.progress.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 4))
-        self.status_label = ttk.Label(bottom, text="Pronto", style="Subtitle.TLabel")
+        self.progress.grid(row=0, column=0, sticky="ew", padx=(0, 16), pady=(0, 8))
+        self.status_label = ttk.Label(bottom, text="Pronto para começar", style="PanelMuted.TLabel")
         self.status_label.grid(row=1, column=0, sticky="w")
         self.convert_button = ttk.Button(
             bottom,
-            text="Converter",
-            style="Accent.TButton",
+            text="Iniciar conversão",
+            style="Primary.TButton",
             command=self._start_conversion,
         )
-        self.convert_button.grid(row=1, column=1, sticky="e")
+        self.convert_button.grid(row=0, column=1, rowspan=2, sticky="e")
         self._update_mode_controls()
 
     def _set_mode(self, mode: str) -> None:
@@ -192,30 +287,30 @@ class ConversorXApp:
         self.format_var.set(default_format)
         self._update_mode_controls()
         self._refresh_list()
-        self.status_label.configure(text="Pronto")
+        self.status_label.configure(text="Pronto para começar")
 
     def _update_mode_controls(self) -> None:
         is_image = self.media_mode == "image"
-        self.image_mode_button.configure(style="ModeSelected.TButton" if is_image else "Mode.TButton")
+        self.image_mode_button.configure(style="SidebarActive.TButton" if is_image else "SidebarNav.TButton")
         self.video_mode_button.configure(
-            style="ModeSelected.TButton" if self.media_mode == "video" else "Mode.TButton"
+            style="SidebarActive.TButton" if self.media_mode == "video" else "SidebarNav.TButton"
         )
         self.audio_mode_button.configure(
-            style="ModeSelected.TButton" if self.media_mode == "audio" else "Mode.TButton"
+            style="SidebarActive.TButton" if self.media_mode == "audio" else "SidebarNav.TButton"
         )
         if is_image:
-            self.drop_label.configure(text="Arraste e solte suas imagens aqui")
-            self.drop_hint.configure(text="PNG, JPG, WEBP, BMP ou TIFF")
+            self.drop_label.configure(text="Adicionar imagens à fila")
+            self.drop_hint.configure(text="Arraste e solte aqui • PNG, JPG, WEBP, BMP ou TIFF")
             self.format_picker.configure(values=list(SUPPORTED_FORMATS))
             self.convert_button.configure(text="Converter imagens")
         elif self.media_mode == "video":
-            self.drop_label.configure(text="Arraste e solte seus vídeos aqui")
-            self.drop_hint.configure(text="MP4, MKV, MOV, AVI, WEBM e outros formatos · requer FFmpeg")
+            self.drop_label.configure(text="Adicionar vídeos à fila")
+            self.drop_hint.configure(text="Arraste e solte aqui • MP4, MKV, MOV, AVI, WEBM e mais")
             self.format_picker.configure(values=list(SUPPORTED_VIDEO_FORMATS))
             self.convert_button.configure(text="Converter vídeos")
         else:
-            self.drop_label.configure(text="Extraia o áudio dos seus vídeos")
-            self.drop_hint.configure(text="MP3, M4A, WAV, FLAC, OGG ou OPUS · requer FFmpeg")
+            self.drop_label.configure(text="Extrair áudio dos vídeos")
+            self.drop_hint.configure(text="Arraste vídeos com áudio • MP3, M4A, WAV, FLAC, OGG ou OPUS")
             self.format_picker.configure(values=list(SUPPORTED_AUDIO_FORMATS))
             self.convert_button.configure(text="Extrair áudio")
 
@@ -284,6 +379,10 @@ class ConversorXApp:
             self.file_list.insert("", "end", iid=str(index), values=(path.name, path.suffix[1:].upper(), size))
         count = len(self.files)
         self.count_label.configure(text=f"{count} arquivo(s)" if count else "Nenhum arquivo")
+        if self.files:
+            self.empty_state.place_forget()
+        else:
+            self.empty_state.place(relx=0.5, rely=0.5, anchor="center")
 
     def _choose_output(self) -> None:
         folder = filedialog.askdirectory(title="Escolha a pasta de destino", initialdir=self.output_var.get())
