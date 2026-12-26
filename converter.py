@@ -23,7 +23,7 @@ SUPPORTED_INPUT_EXTENSIONS = {
 }
 
 
-def _available_output_path(source: Path, output_dir: Path, extension: str) -> Path:
+def available_output_path(source: Path, output_dir: Path, extension: str) -> Path:
     candidate = output_dir / f"{source.stem}_convertido{extension}"
     suffix = 2
     while candidate.exists():
@@ -48,7 +48,7 @@ def convert_image(
         raise FileNotFoundError(f"Arquivo não encontrado: {source}")
 
     destination_dir.mkdir(parents=True, exist_ok=True)
-    destination = _available_output_path(source, destination_dir, SUPPORTED_FORMATS[target])
+    destination = available_output_path(source, destination_dir, SUPPORTED_FORMATS[target])
 
     with Image.open(source) as image:
         image = ImageOps.exif_transpose(image)
